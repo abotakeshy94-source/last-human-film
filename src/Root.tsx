@@ -2,6 +2,7 @@ import { Composition } from "remotion";
 import { Film } from "./Film";
 import { Test } from "./Test";
 import { LastHuman } from "./last/LastHuman";
+import { FaceTest } from "./toolkit/FaceTest";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -11,6 +12,7 @@ export const RemotionRoot: React.FC = () => {
       <Composition id="Test" component={Test as any} durationInFrames={60} fps={30} width={1280} height={720} defaultProps={{ cam: 0, clip: "idle" }} />
       <Composition id="LastHuman" component={LastHuman} durationInFrames={960} fps={24} width={720} height={1280} />
       <Composition id="LastPreview" component={LastHuman} durationInFrames={960} fps={24} width={360} height={640} />
+      <Composition id="FaceTest" component={FaceTest as any} durationInFrames={48} fps={24} width={600} height={600} defaultProps={{ expr: "sad" }} />
     </>
   );
 };

@@ -30,3 +30,7 @@ ffmpeg -i out/last_silent.mp4 -i audio/last/soundtrack_norm.wav -map 0:v -map 1:
 ```
 `remotion.config.ts` points to a local Chromium headless shell; change or remove
 `setBrowserExecutable` for your machine.
+
+## Toolkit
+See [`.claude/skills/cinematic-video/SKILL.md`](.claude/skills/cinematic-video/SKILL.md): expressive blendshape face,
+lip sync, cinematic post-processing, HDR lighting, extra animated characters, and the lessons learned while making these films.
