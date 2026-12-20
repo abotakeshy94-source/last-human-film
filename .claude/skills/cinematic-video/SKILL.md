@@ -97,3 +97,14 @@ three.js example models that use KTX2/meshopt (e.g. facecap) fail in the plain l
 4. Add post per shot type and check stills again.
 5. Full render with `--muted`, then mix the music to the voice times, loudnorm, mux, and look at a 0.5 fps contact sheet.
 6. Commit the video, the code and the lessons to this repository.
+
+## Publishing to YouTube (Shorts)
+- Windsor.ai for Social Media (`youtube` connector) uploads only from a **public URL**, max 100 MB, and has no
+  file-upload variant. Put the MP4 in a public GitHub repo and use
+  `https://raw.githubusercontent.com/<owner>/<repo>/main/video/<file>.mp4`. Check it with `curl -sI`.
+- This session's GitHub proxy refuses repository settings writes, so it can't change a repo's visibility: the user
+  has to switch it to Public in Settings → Danger Zone.
+- A Short is a vertical video of 3 minutes or less: put `#shorts` in the title, open the title with a hook (it gets cut
+  on phones), use 3–5 relevant hashtags in the description (the first three show above the title), ask a question
+  to get comments, set category 1 (Film & Animation) and `made_for_kids: false`.
+- Uploaded: *The Last Human in the Universe* → https://www.youtube.com/watch?v=3vg78EB9Y1o (public).
