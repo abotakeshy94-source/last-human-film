@@ -27,7 +27,7 @@ Everything renders with Remotion 4 + @remotion/three (React Three Fiber). The fi
 |---|---|
 | Astronaut (Xbot rig + suit, helmet, real scanned head, tears, visor fog, arm IK, `scale`) | `src/Astronaut.tsx` |
 | **Expressive face** — 52 ARKit blendshapes, blinks, eye look, presets `sad crying awe fear determined softSmile surprise`, `mixExpr`, `visemes()` lip sync | `src/toolkit/Face.tsx` (model `public/facecap_plain.glb`) |
-| **Cinematic post**: bloom, depth of field, chromatic aberration, grain, vignette (`<CinePost/>` last inside `<Stage>`) | `src/toolkit/Cine.tsx` |
+| **Cinematic post**: bloom, depth of field, chromatic aberration, vignette, ACES. Use `<Stage post={…}>`; presets `POST.wide/space/close(focusMetres)/hot` in `src/last/Scenes.tsx` | `src/toolkit/Cine.tsx` |
 | **HDR image lighting** `<HDREnv file="venice_sunset_1k.hdr"/>` | `src/toolkit/HDR.tsx` |
 | Lunar lander, Moon terrain (`ice` option), rocks, stars, Earth, dust | `src/Lander.tsx`, `src/world.tsx`, `src/Dust.tsx` |
 | Spaceship, nebula, ice planet, snow, ruins/pillars, hologram Earth, ring machine, explosion, sky dome, gradient env | `src/last/kit.tsx` |
@@ -58,3 +58,42 @@ with `direction: rtl` for Arabic, lower third, text-shadow, 0.2 s fades.
 ## Converting models
 three.js example models that use KTX2/meshopt (e.g. facecap) fail in the plain loader: strip them with
 `node toolkit/tools/strip_gltf.mjs in.glb out.glb` (needs `@gltf-transform/core @gltf-transform/extensions meshoptimizer`).
+
+## Post-processing: lessons (read before using CinePost)
+- The composer switches the renderer's tone mapping off. CinePost re-applies ACES with a `ToneMapping` effect
+  (`tone` defaults to true). Without it everything renders flat and washed out.
+- Custom `ShaderMaterial`s (stars, Earth, nebula, planets, holograms, snow) output display-ready colour, which the
+  composer would encode to sRGB a second time and lift the blacks. CinePost pre-linearises them by patching their
+  fragment shaders from a `useFrame(…, 0)` hook: it has to run there, because the scene isn't mounted yet during render.
+- Don't use the postprocessing `Noise` effect: overlay noise in the linear buffer lifts the blacks badly. Keep film
+  grain as the SVG `feTurbulence` overlay in the 2D layer.
+- `mipmapBlur` bloom is too hazy for big bright objects such as a planet. Use `kernelSize MEDIUM` and a high threshold.
+- Depth of field: pass only `worldFocusDistance` and `worldFocusRange` (metres from the camera). Adding `focusDistance={0}`
+  pins focus to the near plane and blurs everything. Work the focus out from the camera-to-subject distance and
+  animate it with the camera move.
+- **Helmet close-ups: no post.** The float buffer brightens the transparent visor and the small glow sprites (tears,
+  lamps) into glowing dots. Use `post={false}` for face shots through a visor, and keep post for wide, space,
+  explosion and medium shots.
+- Measure, don't guess: compare stills with and without post using the mean brightness of a dark region (PIL).
+  "Hazy" means lifted blacks, which is almost always a colour-space problem rather than too much bloom.
+
+## Faces: lessons
+- The scanned LeePerrySmith head looks real but its eyes are closed and it can't change expression. Use it for the
+  hero's emotional close-ups. For anyone who must speak on screen, react or look around, use `<Face>`.
+- A face inside a helmet: set `showHead={false}` and `visorGold={0}` on the Astronaut, and render `<Face>` inside its
+  `after={(hv) => …}` at `hv`, with rotation Y = the body's rotationY. Scale about 0.066 for a child (0.6-scale suit),
+  about 0.1 for an adult outside a helmet.
+- Lip sync: generate the envelope from the processed voice file with the shot-local start time, save it as a TS
+  array (`src/last/lipsync.ts`) and merge `visemes(env, frame)` over the expression. Keep the jaw subtle (≤0.32)
+  or the face looks grotesque.
+- Mix expressions over time (`mixExpr(EXPR.sad, EXPR.awe, t)`) and always add `blinkAt(t, seed)`. A face that never
+  blinks reads as dead.
+- The facecap eyes have no usable UVs: the iris and pupil are drawn from the eyeball's object-space normal (forward = +Y).
+
+## Workflow
+1. Voices first: generate, process and measure their lengths, then fix the timeline to them.
+2. Build scenes, then render stills of every shot one at a time and look at a contact sheet.
+3. Fix framing (vertical fov, distance, eye level) before any effects.
+4. Add post per shot type and check stills again.
+5. Full render with `--muted`, then mix the music to the voice times, loudnorm, mux, and look at a 0.5 fps contact sheet.
+6. Commit the video, the code and the lessons to this repository.

@@ -4,6 +4,7 @@ import { ThreeCanvas } from "@remotion/three";
 import { useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { EARTH_DIR } from "./world";
+import { CinePost, CinePostProps } from "./toolkit/Cine";
 
 type V3f = [number, number, number] | (() => [number, number, number]);
 export const CameraRig: React.FC<{
@@ -67,7 +68,7 @@ const GLSetup: React.FC<{ exposure: number }> = ({ exposure }) => {
   return null;
 };
 
-export const Stage: React.FC<{ children: React.ReactNode; exposure?: number }> = ({ children, exposure = 1 }) => {
+export const Stage: React.FC<{ children: React.ReactNode; exposure?: number; post?: CinePostProps | false }> = ({ children, exposure = 1, post = false }) => {
   const { width, height } = useVideoConfig();
   return (
     <ThreeCanvas
@@ -80,6 +81,7 @@ export const Stage: React.FC<{ children: React.ReactNode; exposure?: number }> =
     >
       <GLSetup exposure={exposure} />
       {children}
+      {post && <CinePost {...post} />}
     </ThreeCanvas>
   );
 };

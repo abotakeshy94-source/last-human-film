@@ -2,6 +2,8 @@ import React, { useMemo, useRef } from "react";
 import { useCurrentFrame } from "remotion";
 import * as THREE from "three";
 import { Astronaut, Pose } from "../Astronaut";
+import { EXPR, Face, blinkAt, mixExpr, visemes } from "../toolkit/Face";
+import { C1_ENV } from "./lipsync";
 import { CameraRig, EarthLight, Stage, ease, easeIO, lerp, lerp3, seg } from "../common";
 import { Dust } from "../Dust";
 import { Lander } from "../Lander";
@@ -11,6 +13,13 @@ import {
 } from "./kit";
 
 const G = groundHeight;
+// cinematic post presets (bloom, depth of field, grain) per kind of shot
+export const POST = {
+  wide: { bloom: 0.5, bloomThreshold: 0.85, vignette: 0.3 },
+  space: { bloom: 0.7, bloomThreshold: 0.8, vignette: 0.3 },
+  close: (focus: number) => ({ bloom: 0.25, bloomThreshold: 2.5, focus, focalLength: 0.025, bokeh: 2.5, vignette: 0.35 }),
+  hot: { bloom: 1.0, bloomThreshold: 0.75, vignette: 0.35, aberration: 0.0012 },
+};
 const SIT: Pose = {
   Hips_pos: [0, -0.43, 0.02],
   LeftUpLeg: [-84, 0, -6],
@@ -55,7 +64,7 @@ export const S1a: React.FC = () => {
   const look = lerp3([0.2, 3.8, 4], [0.4, 4.6, 4], easeIO(f / 84));
   const steps = [0.3, 0.95, 1.6, 2.25].map((s, i) => ({ x: HERO1[0] + (i % 2 ? 0.12 : -0.12), z: lerp(HERO1[2] + 1.2, HERO1[2], s / 3), t0: s, n: 50, speed: 0.8 }));
   return (
-    <Stage exposure={1.1}>
+    <Stage exposure={1.1} post={POST.wide}>
       <MoonWorld target={[0.5, 1, 6]} size={12} earthScale={2.2} />
       <CameraRig pos={add(cam, drift(f, 0.8))} look={look} fov={58} />
       <Lander hatch={1} interior={0.9} />
@@ -82,7 +91,7 @@ export const S1b: React.FC = () => {
   const tears: [number, number] = [0.45 + seg(f, 0, 70) * 0.55, seg(f, 20, 84) * 0.85];
   const breath = 0.5 + 0.5 * Math.sin((f / FPS) * Math.PI * 2 * 0.3);
   return (
-    <Stage exposure={1.15}>
+    <Stage exposure={1.15} post={false}>
       <MoonWorld target={[hp[0], 1, hp[2]]} size={4} earthScale={2.2} />
       <Astronaut
         position={hp}
@@ -235,7 +244,7 @@ export const S2: React.FC<{ part: 0 | 1 }> = ({ part }) => {
   const screenOn = part === 0 ? (f0 < 10 ? 0 : f0 < 22 ? (Math.floor(f0 / 2) % 2) * 0.7 : 1) : 1;
   const lean = ease(seg(f, 60, 130));
   return (
-    <Stage exposure={1.2}>
+    <Stage exposure={1.2} post={false /* helmet close-ups look cleaner without the composer */}>
       <GradientEnv top="#05070a" mid="#0c1218" bottom="#05070a" intensity={0.5} spot={{ dir: [0, 0, 1], color: "#2fb8ff", power: screenOn * 3 }} />
       <ambientLight intensity={0.03} color="#6f8fff" />
       <Cockpit f={f} screenOn={screenOn} />
@@ -273,7 +282,7 @@ export const S3a: React.FC = () => {
   const bank = Math.sin(t * 0.9) * 0.15 - 0.1;
   const cam = lerp3([-9, -2.8, 17], [8, 1.6, -13], p);
   return (
-    <Stage exposure={1.15}>
+    <Stage exposure={1.15} post={POST.space}>
       <GradientEnv top="#2a1a3a" mid="#0c1a2a" bottom="#081420" intensity={0.8} spot={{ dir: [0.6, 0.5, -0.4], color: "#ffd2a0", power: 2 }} />
       <ambientLight intensity={0.05} color="#7a5cff" />
       <directionalLight position={[60, 50, -40]} intensity={3.2} color="#ffe1bd" />
@@ -333,7 +342,7 @@ export const S3b: React.FC = () => {
   const blast = (1 - seg(y - G(0, 0), 1.5, 6)) * (1 - seg(f, 78, 84));
   const ev = blast > 0.05 ? [0, 1, 2, 3, 4].map((i) => ({ x: (i - 2) * 0.8, z: (i % 2) * 1.2 - 0.6, t0: 1.6 + i * 0.25, n: 90, speed: 2.6 })) : [];
   return (
-    <Stage exposure={1.0}>
+    <Stage exposure={1.0} post={POST.wide}>
       <IceWorld t={t} snowCenter={[1.5, 3, 6]} />
       <group position={[0, y, 0]} rotation={[0.04 * (1 - d), 0.5, 0]}>
         <Ship thrust={0.2 * (1 - d)} t={t} down={0.4 + 0.6 * (1 - seg(f, 70, 84))} gear={gear} />
@@ -402,7 +411,7 @@ export const S4: React.FC<{ part: 0 | 1 }> = ({ part }) => {
   const kneel: Pose = Object.fromEntries(Object.entries(KNEEL).map(([k, v]) => [k, v.map((x) => x * kn) as V3]));
   const holo: V3 = [1.55, 1.25, -0.35];
   return (
-    <Stage exposure={1.25}>
+    <Stage exposure={1.25} post={part === 0 ? POST.close(lerp(1.98, 1.52, ease(seg(f0, 0, 60)))) : false}>
       <Hall t={t} />
       <HoloEarth position={holo} radius={0.42} t={t} />
       <Astronaut
@@ -411,13 +420,27 @@ export const S4: React.FC<{ part: 0 | 1 }> = ({ part }) => {
         clips={[{ name: "idle", time: t * 0.8 + 1 }]}
         pose={{ Neck: [-14, 0, 0] }}
         headRot={[-0.25, part === 0 ? 0.05 * Math.sin(t * 2) : 0, 0.06]}
-        visorGold={1}
-        innerLight={0.9}
+        visorGold={0}
+        innerLight={1.2}
         tint="#e6ded0"
-        showHead
+        showHead={false}
         after={(hv) => {
           kidH.current.copy(hv);
-          return null;
+          if (part !== 0) return null;
+          // expressive child face: sad -> hopeful awe while asking, lips follow the voice
+          const hope = ease(seg(f0, 20, 60));
+          const e = { ...mixExpr(EXPR.sad, EXPR.awe, hope * 0.6), ...visemes(C1_ENV, f0) };
+          return (
+            <Face
+              expr={e}
+              blink={blinkAt(t, 3)}
+              look={[0.05, 0.25]}
+              position={[hv.x - 0.01, hv.y + 0.0, hv.z]}
+              rotation={[-0.12, -Math.PI / 2 - 0.15, 0]}
+              scale={0.066}
+              skinColor="#d3a58c"
+            />
+          );
         }}
         scale={0.6}
       />
@@ -433,7 +456,7 @@ export const S4: React.FC<{ part: 0 | 1 }> = ({ part }) => {
           heroH.current.copy(hv);
           const k = kidH.current, h = heroH.current;
           return part === 0 ? (
-            <CameraRig pos={() => add([h.x - 0.75, h.y + 0.1, h.z + 0.55], drift(f, 0.4))} look={() => [k.x + 0.25, k.y - 0.05, k.z - 0.2]} fov={50} />
+            <CameraRig pos={() => add(lerp3([h.x - 0.75, h.y + 0.1, h.z + 0.65], [h.x - 0.38, h.y + 0.03, h.z + 0.4], ease(seg(f0, 0, 60))), drift(f, 0.4))} look={() => lerp3([k.x + 0.25, k.y - 0.05, k.z - 0.2], [k.x, k.y - 0.01, k.z], ease(seg(f0, 0, 60)))} fov={lerp(50, 40, ease(seg(f0, 0, 60)))} />
           ) : (
             <CameraRig pos={() => add([h.x + lerp(0.85, 0.68, ease(f0 / 120)), h.y - 0.16, h.z - 0.22], drift(f, 0.3))} look={() => [h.x, h.y - 0.03, h.z]} fov={44} />
           );
@@ -454,7 +477,7 @@ export const S5a: React.FC = () => {
   const exT = t - 0.35;
   const shk = Math.max(0, 1 - Math.max(0, exT) / 1.2) * (exT > 0 ? 1 : 0);
   return (
-    <Stage exposure={1.15}>
+    <Stage exposure={1.15} post={POST.hot}>
       <Hall t={t} alarm={1} red={1} />
       <RingMachine position={MACH} ry={-0.9} t={t} charge={0.05} alarm={1} />
       <Explosion position={[-1.8, 1.4, -3.2]} t={exT} />
@@ -481,7 +504,7 @@ export const S5b: React.FC = () => {
   const charge = ease(seg(f, 40, 84));
   const ry = Math.PI / 2 - 0.9 - 0.05;
   return (
-    <Stage exposure={1.15}>
+    <Stage exposure={1.15} post={false}>
       <Hall t={t} alarm={1 - charge * 0.7} red={1} />
       <RingMachine position={MACH} ry={-0.9} t={t} charge={charge} alarm={1 - charge} />
       {/* control pedestal */}
@@ -533,9 +556,9 @@ export const S6a: React.FC = () => {
   const fwd: V3 = [Math.sin(ry), 0, Math.cos(ry)];
   const back = lerp(2.2, 4.0, ease(f / 60));
   return (
-    <Stage exposure={1.2}>
+    <Stage exposure={1.05} post={POST.wide}>
       <Hall t={t} alarm={0} red={1} />
-      <RingMachine position={MACH} ry={-0.9} t={t} charge={1} />
+      <RingMachine position={MACH} ry={-0.9} t={t} charge={0.55} />
       <Astronaut
         position={hp}
         rotationY={ry}
@@ -555,7 +578,7 @@ export const S6b: React.FC = () => {
   const dir = new THREE.Vector3(0, 0, -1);
   const cam = lerp3([0, 95, 140], [0, 80, 60], easeIO(f / 84));
   return (
-    <Stage exposure={1.1}>
+    <Stage exposure={1.1} post={POST.space}>
       <ambientLight intensity={0.0} />
       <Stars count={7000} />
       <Earth radius={80} distance={700} dir={dir} spin={f * 0.0015} />

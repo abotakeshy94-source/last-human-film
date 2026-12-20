@@ -39,7 +39,7 @@ export const visemes = (env: number[], frame: number): Expr => {
   const a = env[Math.max(0, Math.min(env.length - 1, frame))] ?? 0;
   const b = env[Math.max(0, Math.min(env.length - 1, frame - 2))] ?? 0;
   const open = Math.min(1, a * 1.1);
-  return { jawOpen: open * 0.55, mouthLowerDown_L: open * 0.4, mouthLowerDown_R: open * 0.4, mouthFunnel: Math.max(0, b - a) * 0.8, mouthClose: (1 - open) * 0.1 };
+  return { jawOpen: open * 0.32, mouthLowerDown_L: open * 0.25, mouthLowerDown_R: open * 0.25, mouthFunnel: Math.max(0, b - a) * 0.8, mouthClose: (1 - open) * 0.1 };
 };
 
 const skin = () =>

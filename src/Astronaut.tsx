@@ -133,7 +133,7 @@ const tearMat = new THREE.MeshPhysicalMaterial({
   transparent: true,
   opacity: 0.42,
   clearcoat: 1,
-  envMapIntensity: 4,
+  envMapIntensity: 1.6,
   specularIntensity: 1,
 });
 const streakMat = new THREE.MeshPhysicalMaterial({
@@ -142,7 +142,7 @@ const streakMat = new THREE.MeshPhysicalMaterial({
   transparent: true,
   opacity: 0.22,
   clearcoat: 1,
-  envMapIntensity: 4,
+  envMapIntensity: 1.6,
 });
 
 // tears: [progress left, progress right] 0..1 (can exceed 1 to fall off the chin)

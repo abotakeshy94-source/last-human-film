@@ -90,7 +90,7 @@ export const LastHuman: React.FC = () => {
   const f = useCurrentFrame();
   const t = f / S;
   // golden whiteout around the cut from S5b to S6
-  const gold = interpolate(f, [790, 820, 840, 880, 892], [0, 0.95, 0.75, 0.6, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const gold = interpolate(f, [790, 818, 836, 876, 892], [0, 0.85, 0.45, 0.35, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   // explosion flash
   const flash = interpolate(f, [680, 683, 700], [0, 0.85, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const fadeIn = interpolate(f, [0, 18], [1, 0], { extrapolateRight: "clamp" });
