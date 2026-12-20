@@ -146,3 +146,19 @@ Lessons:
   t = (0.25 + 0.5k) / cycles-per-second, ding (bell partials) for the idea bulb, boing (rising vibrato sine) for jumps, thud on landing,
   whoosh (swept band noise) ending on each cut, record scratch + 0.5 s music stop for the shock beat, plip for sweat drops, tick for effort.
 - Time every SFX from the same frame numbers used in the scene code (frame/30), duck music 55 % under voices, light room reverb, `loudnorm I=-15 TP=-1.5`.
+
+### Full stick-figure story — "One Dollar" (`src/stick/OneDollar.tsx`, `src/stick/sets.tsx`, `audio/story/`)
+46 s Short, 720×1280 @30: hook text → problem (last $1) → choice (think bubble: ticket vs bread) → kind act → reward twist (the old man is the CEO) → moral end card + CTA.
+- Workflow: write the script → TTS every line first (`audio/story/tts.py`, durations in dur.json) → put line start times in one `VO` table in the scene file → time the action, camera and SFX from that table.
+  Voices: narrator ryan, hero joe, old man alan resampled ×0.92 (older/deeper); keep the same factors in the renderer table (dur/0.92).
+- Sets (`sets.tsx`): NightSky, City (lit windows / day), Street (wet), Lamp (light cone, screen blend), Rain (+ ground splashes), BrickWall, Shop (neon sign + window goods),
+  Office (window city, clock, plant), Desk, ChairBack (spin reveal: scaleX = cos(πp), draw it in front of the boss while p<0.5, behind after), Confetti, props Bread/Coin/Ticket/Briefcase,
+  `Captions` (3-word chunks popping in proportionally to the voice; colour per speaker).
+- Rig additions: outfit `long` (full sleeves/pants), `beard`, `glasses`, `beanie`, hair `bald|side` + `hairColor`. Same beard/glasses/hair on two outfits = recognisable twist character.
+- `toLocal(X, Y, {x, y, scale, facing, pose, style})` converts a screen point into an IK target — use it so two characters' hands meet exactly (hand-offs).
+- Sitting on the ground: hips ~130–140°, knees ~−95° (feet stay on the ground line with ground-lock). Kneel: front thigh 80°/knee −95°, back thigh −25°/knee −75°.
+- Camera = one `<g>` transform (translate to centre, scale, translate(−focus)); keyframe zoom on the emotional beat; don't zoom while a speech bubble is up (it gets cropped).
+- Night look: draw everything, then a multiply tint rect (#5d6fb0 @ .3) + radial vignette.
+- Props in hands scale with the character — size them for scale 3 (bread s≈0.6), not for scale 1.
+- Score by story beat: sad piano arpeggio (Am F C G) + rain bed → warm major turn → staccato tension + clock ticks → rising drone → dissonant piano stab + record scratch → warm pad → happy ukulele for the payoff.
+  Off-screen action can be told by sound only (bakery door bell while the hero is off-frame).

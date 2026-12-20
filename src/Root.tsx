@@ -5,6 +5,7 @@ import { LastHuman } from "./last/LastHuman";
 import { FaceTest } from "./toolkit/FaceTest";
 import { StickTest } from "./stick/StickTest";
 import { StickDemo } from "./stick/StickDemo";
+import { OneDollar } from "./stick/OneDollar";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -17,6 +18,7 @@ export const RemotionRoot: React.FC = () => {
       <Composition id="FaceTest" component={FaceTest as any} durationInFrames={48} fps={24} width={600} height={600} defaultProps={{ expr: "sad" }} />
       <Composition id="StickTest" component={StickTest as any} durationInFrames={90} fps={30} width={1280} height={1280} defaultProps={{ sheet: 0 }} />
       <Composition id="StickDemo" component={StickDemo} durationInFrames={510} fps={30} width={720} height={1280} />
+      <Composition id="OneDollar" component={OneDollar} durationInFrames={1380} fps={30} width={720} height={1280} />
     </>
   );
 };

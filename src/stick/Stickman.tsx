@@ -36,7 +36,7 @@ export type Face = {
 };
 
 export type StickStyle = "line" | "oval" | "toon" | "silhouette" | "clay";
-export type Outfit = { shirt?: string; pants?: string; shoes?: string; sole?: string; cap?: string; capText?: string; tie?: string; hair?: "none" | "tuft" | "spiky" | "messy" };
+export type Outfit = { shirt?: string; pants?: string; shoes?: string; sole?: string; cap?: string; capText?: string; tie?: string; hair?: "none" | "tuft" | "spiky" | "messy" | "bald" | "side"; hairColor?: string; beard?: string; glasses?: boolean; long?: boolean; beanie?: string };
 
 type Props = {
   pose: Pose; face?: Face; style?: StickStyle; outfit?: Outfit;
@@ -130,6 +130,18 @@ export const solve = (pose: Pose, style: StickStyle = "line") => {
   return { B, lean, hip, neck, shoulder, headC, headAng, L: arm(-1), R: arm(1), LL: leg(-1), RL: leg(1) };
 };
 
+/** vertical offset the ground-lock applies (hip y relative to the feet line) */
+export const rootOffset = (pose: Pose, style: StickStyle = "line") => {
+  const S = solve(pose, style);
+  return -(Math.max(S.LL.h[1], S.RL.h[1]) + (style === "toon" ? 6 : style === "clay" ? 5 : 3));
+};
+/** convert a screen point into the hip-local coordinates used by IK targets (ignores squash) */
+export const toLocal = (X: number, Y: number, o: { x: number; y: number; scale: number; facing?: string; pose: Pose; style?: StickStyle }): [number, number] => {
+  const flip = o.facing === "left" ? -1 : 1;
+  const base = { ...o.pose, lHand: undefined, rHand: undefined };
+  const oy = rootOffset(base, o.style);
+  return [((X - o.x) / o.scale) * flip - (o.pose.x ?? 0), (Y - o.y) / o.scale - (o.pose.y ?? 0) - oy];
+};
 const limbPath = (a: Vec, b: Vec, c: Vec) => `M${a[0]},${a[1]} L${b[0]},${b[1]} L${c[0]},${c[1]}`;
 
 export const Stickman: React.FC<Props> = ({
@@ -205,16 +217,20 @@ export const Stickman: React.FC<Props> = ({
       // shorts (thick thighs drawn as strokes)
       const thighs = [S.LL, S.RL].map((l, i) => {
         const end = add(l.s, [(l.e[0] - l.s[0]) * 0.62, (l.e[1] - l.s[1]) * 0.62]);
+        const ank = add(l.e, [(l.h[0] - l.e[0]) * 0.9, (l.h[1] - l.e[1]) * 0.9]);
+        const d = outfit.long ? limbPath(l.s, l.e, ank) : `M${l.s[0]},${l.s[1]} L${end[0]},${end[1]}`;
         return (<g key={i}>
-          <path d={`M${l.s[0]},${l.s[1]} L${end[0]},${end[1]}`} stroke="#111" strokeWidth={15} strokeLinecap="butt" />
-          <path d={`M${l.s[0]},${l.s[1]} L${end[0]},${end[1]}`} stroke={pants} strokeWidth={11.5} strokeLinecap="butt" />
+          <path d={d} stroke="#111" strokeWidth={outfit.long ? 12.5 : 15} strokeLinecap="butt" strokeLinejoin="round" fill="none" />
+          <path d={d} stroke={pants} strokeWidth={outfit.long ? 9.5 : 11.5} strokeLinecap="butt" strokeLinejoin="round" fill="none" />
         </g>);
       });
       const sleeves = [S.L, S.R].map((a, i) => {
         const end = add(a.s, [(a.e[0] - a.s[0]) * 0.55, (a.e[1] - a.s[1]) * 0.55]);
+        const wr = add(a.e, [(a.h[0] - a.e[0]) * 0.78, (a.h[1] - a.e[1]) * 0.78]);
+        const d = outfit.long ? limbPath(a.s, a.e, wr) : `M${a.s[0]},${a.s[1]} L${end[0]},${end[1]}`;
         return (<g key={i}>
-          <path d={`M${a.s[0]},${a.s[1]} L${end[0]},${end[1]}`} stroke="#111" strokeWidth={13} strokeLinecap="round" />
-          <path d={`M${a.s[0]},${a.s[1]} L${end[0]},${end[1]}`} stroke={shirt} strokeWidth={9.5} strokeLinecap="round" />
+          <path d={d} stroke="#111" strokeWidth={outfit.long ? 11 : 13} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <path d={d} stroke={shirt} strokeWidth={outfit.long ? 8 : 9.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </g>);
       });
       const a1 = p(top, -12), a2 = p(top, 12), b1 = p(hp, -10.5), b2 = p(hp, 10.5);
@@ -320,6 +336,12 @@ const Head: React.FC<{ S: ReturnType<typeof solve>; style: StickStyle; face: Fac
   const hair = () => {
     const h = outfit.hair ?? (style === "line" ? "tuft" : "none");
     if (h === "none") return null;
+    const hc = outfit.hairColor ?? "#111";
+    if (h === "bald" || h === "side") return <g fill={hc} stroke="#111" strokeWidth={1.2}>
+      <path d={`M${-R * 0.98},${R * 0.05} Q${-R * 1.12},${-R * 0.45} ${-R * 0.72},${-R * 0.62} Q${-R * 0.85},${-R * 0.2} ${-R * 0.82},${R * 0.12}Z`} />
+      <path d={`M${R * 0.98},${R * 0.05} Q${R * 1.12},${-R * 0.45} ${R * 0.72},${-R * 0.62} Q${R * 0.85},${-R * 0.2} ${R * 0.82},${R * 0.12}Z`} />
+      {h === "side" && <path d={`M${-R * 0.75},${-R * 0.6} Q0,${-R * 1.25} ${R * 0.75},${-R * 0.6} Q0,${-R * 0.95} ${-R * 0.75},${-R * 0.6}Z`} />}
+    </g>;
     if (h === "tuft") return <path d={`M${-R * 0.05},${-R * 0.98} q${R * 0.05},-${R * 0.25} ${R * 0.22},-${R * 0.3} M${R * 0.08},${-R * 0.98} q${R * 0.1},-${R * 0.16} ${R * 0.3},-${R * 0.12}`} stroke={ink} strokeWidth={1.8} fill="none" strokeLinecap="round" />;
     if (h === "spiky") return <path d={`M${-R * 0.85},${-R * 0.45} L${-R * 0.7},${-R * 1.25} L${-R * 0.35},${-R * 0.85} L${-R * 0.1},${-R * 1.4} L${R * 0.15},${-R * 0.9} L${R * 0.5},${-R * 1.3} L${R * 0.55},${-R * 0.8} L${R * 0.9},${-R * 0.95} L${R * 0.85},${-R * 0.4} Q0,${-R * 0.75} ${-R * 0.85},${-R * 0.45}Z`} fill="#111" />;
     return <path d={`M${-R * 0.6},${-R * 0.8} q${R * 0.1},-${R * 0.35} ${R * 0.35},-${R * 0.2} q${R * 0.1},-${R * 0.3} ${R * 0.4},-${R * 0.1} q${R * 0.2},-${R * 0.2} ${R * 0.4},${R * 0.1}`} stroke={ink} strokeWidth={2} fill="none" strokeLinecap="round" />;
@@ -338,6 +360,10 @@ const Head: React.FC<{ S: ReturnType<typeof solve>; style: StickStyle; face: Fac
       {eye(-1)}{eye(1)}{brow(-1)}{brow(1)}{mouth()}
       {face.sweat ? drop(R * 0.78, -R * 0.35 + ((frame * 0.6) % 10), R * 0.09, face.sweat) : null}
       {face.tears ? <g opacity={face.tears}>{[-1, 1].map((s) => <path key={s} d={`M${fx + s * ex},${ey + R * 0.2} q${s * 2},${R * 0.4} 0,${R * 0.75}`} stroke="#6ec3f0" strokeWidth={R * 0.1} fill="none" strokeLinecap="round" />)}</g> : null}
+      {outfit.beard && <path d={`M${-R * 0.78},${R * 0.2} Q${-R * 0.7},${R * 1.15} 0,${R * 1.28} Q${R * 0.7},${R * 1.15} ${R * 0.78},${R * 0.2} Q${R * 0.45},${R * 0.75} ${fx + R * 0.3},${R * 0.62} Q${fx},${R * 0.5} ${fx - R * 0.3},${R * 0.62} Q${-R * 0.45},${R * 0.75} ${-R * 0.78},${R * 0.2}Z`} fill={outfit.beard} stroke="#111" strokeWidth={1.6} strokeLinejoin="round" />}
+      {outfit.beard && <path d={`M${fx - R * 0.34},${R * 0.3} Q${fx},${R * 0.18} ${fx + R * 0.34},${R * 0.3} Q${fx},${R * 0.4} ${fx - R * 0.34},${R * 0.3}Z`} fill={outfit.beard} stroke="#111" strokeWidth={1.4} />}
+      {outfit.glasses && <g fill="none" stroke="#111" strokeWidth={2}><circle cx={fx - ex} cy={ey} r={R * 0.24} /><circle cx={fx + ex} cy={ey} r={R * 0.24} /><path d={`M${fx - ex + R * 0.24},${ey} L${fx + ex - R * 0.24},${ey}`} /></g>}
+      {outfit.beanie && <g><path d={`M${-R * 1.0},${-R * 0.3} Q${-R * 1.05},${-R * 1.15} 0,${-R * 1.12} Q${R * 1.05},${-R * 1.15} ${R * 1.0},${-R * 0.3}Z`} fill={outfit.beanie} stroke="#111" strokeWidth={2} /><rect x={-R * 1.06} y={-R * 0.48} width={R * 2.12} height={R * 0.26} rx={R * 0.1} fill={outfit.beanie} stroke="#111" strokeWidth={2} /><circle cx={0} cy={-R * 1.15} r={R * 0.16} fill={outfit.beanie} stroke="#111" strokeWidth={1.6} /></g>}
       {cap()}
     </g>
   );
