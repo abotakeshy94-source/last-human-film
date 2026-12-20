@@ -137,3 +137,12 @@ Lessons:
 - Size the speech bubble from the *full* wrapped text, then type it in, so the box doesn't grow while typing.
 - Never use Python `str.replace(a, b)` with a slice that may be empty — it inserts `b` between every character (it blew a file up to 4 MB). Assert `a` is non-empty.
 - SVG-only comps render fast (~1 min for 17 s at 720×1280, concurrency 4).
+
+### Sound for stick-figure videos — `audio/stick/`
+- `tts.py`: short voice lines (piper via sherpa-onnx). Very short texts ("Hmmm...") come out ~0.1 s, so write a full phrase ("Hmm... let me think.").
+  Speaker per character: ryan (narrator/lead), amy (bright, excited), alan (shocked, pitched +12% by resampling).
+- `mix.py`: cheerful 120 bpm score (Karplus-Strong ukulele strums C–G–Am–F, bass, kick/clap/shaker, glockenspiel) + cartoon SFX built from math:
+  pop (sine sweep 380→1100 Hz, 90 ms) for ??? / bubbles / stickers, footstep (low-passed noise + 110 Hz thump) on walk contacts at
+  t = (0.25 + 0.5k) / cycles-per-second, ding (bell partials) for the idea bulb, boing (rising vibrato sine) for jumps, thud on landing,
+  whoosh (swept band noise) ending on each cut, record scratch + 0.5 s music stop for the shock beat, plip for sweat drops, tick for effort.
+- Time every SFX from the same frame numbers used in the scene code (frame/30), duck music 55 % under voices, light room reverb, `loudnorm I=-15 TP=-1.5`.
