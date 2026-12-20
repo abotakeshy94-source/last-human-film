@@ -108,3 +108,32 @@ three.js example models that use KTX2/meshopt (e.g. facecap) fail in the plain l
   on phones), use 3–5 relevant hashtags in the description (the first three show above the title), ask a question
   to get comments, set category 1 (Film & Animation) and `made_for_kids: false`.
 - Uploaded: *The Last Human in the Universe* → https://www.youtube.com/watch?v=3vg78EB9Y1o (public).
+
+## Stick-figure videos (2D, Remotion SVG) — `src/stick/`
+The user's reference stickers are in `public/stickman/refs/NN_name.png` (20 images; originals as sent) and
+transparent, feet-cropped cut-outs in `public/stickman/cut/` (made by `toolkit/tools/cutout.py`).
+Most are stock/fan images (some watermarked, some resemble existing characters): use them as **style
+references** and as quick image-puppets; for real videos draw original characters with the rig.
+Demo of everything: composition `StickDemo` → `video/Stickman_Toolkit_Demo.mp4`. Test sheet: `StickTest` (sheet 0 = styles×poses, 1 = cycles).
+
+**Rig** `Stickman.tsx` — `<Stickman pose face style outfit facing x y scale frame boil prop/>` inside an `<svg>`.
+- Angles: degrees in screen space, 0 = down, +90 = screen-right, 180 = up. `lSh/lEl` = screen-left arm (elbow relative), same for `rSh rEl lHip lKn rHip rKn`; `lean`/`head` + = clockwise.
+- Feet are ground-locked (lowest foot on y=0) so walks/jumps bob automatically; `pose.y` < 0 = jump; `squash` anchored at the feet.
+- IK: `lHand/rHand` = `"chin" | "mouth" | "head" | "ear" | "chest" | "hip" | [x,y]` with weight `lHandW`; elbow side picked outward (override `lBend/rBend`). Hand-on-chin + hand-on-hip = the "thinking" sticker.
+- Styles: `line` (classic, hair tuft), `oval` (big head, tall oval eyes, brown shoes), `toon` (thick outline, shirt/shorts/sneakers, cap with text), `silhouette` (all black, white face), `clay` (white 3D-ish shading). Props in hands: briefcase, dumbbell, gun, glass.
+- Face: eyes `dot|oval|tall|round|happy|sad|closed|x`, `look`, `blink`, `turn` (side view), `brows` (+ angry, − worried), mouth `line(smile)|open|o|teeth|wavy`, `blush`, `sweat`, `tears`.
+- `boil={1..2}` = hand-drawn line wobble (SVG turbulence, reseeded every 3 frames).
+
+**Motion** `anim.ts`: `mix`, `addPose` (additive layers), `keys/keysN/keysF` keyframes (per-key easing, enums switch at midpoint),
+`walk(phase)` + `walkSpeed()` for root motion without foot sliding (x = speed·scale·cycles), `run`, `dance(f,fps,bpm)`, `idle`, `talkGesture`, `flap` (lip flap 0..1), `blink`, `tremble`, `POSES` (stand, thinkChin, handsHips, wave, shrug, cheer, scared, sad, point, facepalm, scratch, liftOverhead, curl(t), talk).
+**FX** `fx.tsx`: `QMarks`, `Exclaim`, `Bulb`, `SweatBurst`, `MotionTicks`, `Anger`, `Bubble` (typewriter speech/think bubble), `ImagePuppet` (animate a flat sticker: breathe/bob/sway/shake/hop/walk/boil/pop).
+Font: `public/PatrickHand.ttf` (hand-written look) via `@font-face` in a `<style>`.
+
+Lessons:
+- Front view arms need ≥ ±17° at the shoulder or they merge with the torso line.
+- Arms raised above the head must go out first (shoulder ~100–135°, elbow 30–55°) or they cut through the head.
+- Walk: swing-knee peak slightly before the thigh passes vertical, knee ≤ ~36° or the foot kicks up too high; ground-lock gives the bob for free.
+- Head target positions depend on the torso → solve torso first, then IK to named head points.
+- Size the speech bubble from the *full* wrapped text, then type it in, so the box doesn't grow while typing.
+- Never use Python `str.replace(a, b)` with a slice that may be empty — it inserts `b` between every character (it blew a file up to 4 MB). Assert `a` is non-empty.
+- SVG-only comps render fast (~1 min for 17 s at 720×1280, concurrency 4).
